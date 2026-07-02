@@ -187,6 +187,8 @@ export default function SceneSnapFeed() {
   const containerRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeIdRef = useRef<string | null>(null);
+  const postsRef = useRef<AudioPost[]>(posts);
+  const playRequestIdRef = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -213,6 +215,10 @@ export default function SceneSnapFeed() {
   useEffect(() => {
     activeIdRef.current = activeId;
   }, [activeId]);
+
+  useEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -244,18 +250,24 @@ export default function SceneSnapFeed() {
     const audio = audioRef.current;
     if (!audio || !activeId) return;
 
-    const post = posts.find((item) => item.id === activeId);
+    const post = postsRef.current.find((item) => item.id === activeId);
     if (!post?.audio_url) return;
+
+    const playRequestId = playRequestIdRef.current + 1;
+    playRequestIdRef.current = playRequestId;
 
     audio.src = post.audio_url;
     audio
       .play()
       .then(() => {
+        if (playRequestIdRef.current !== playRequestId || activeIdRef.current !== post.id) return;
         setIsPlaying(true);
         incrementPlayCount(post.id).catch(() => undefined);
       })
-      .catch(() => setIsPlaying(false));
-  }, [activeId, posts]);
+      .catch(() => {
+        if (playRequestIdRef.current === playRequestId) setIsPlaying(false);
+      });
+  }, [activeId]);
 
   const handleTogglePlay = (postId: string) => {
     const audio = audioRef.current;
