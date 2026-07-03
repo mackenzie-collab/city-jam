@@ -328,7 +328,7 @@ export const DEMO_POSTS: AudioPost[] = [
   },
 ];
 
-/** Pad sparse live feeds with demo catalog, then optionally rank. */
+/** Build an explicit demo/fallback feed, then optionally rank. */
 export function mergeSceneFeed(
   live: AudioPost[],
   minCount = 12,
@@ -378,7 +378,7 @@ export async function fetchSceneFeed(opts?: {
   genre?: string;
   userId?: string;
   limit?: number;
-  /** Minimum items — pads with DEMO_POSTS when live feed is sparse */
+  /** Minimum items for demo/fallback feeds when Supabase is unavailable. */
   minCount?: number;
   sort?: SceneFeedSort;
 }): Promise<AudioPost[]> {
@@ -405,7 +405,8 @@ export async function fetchSceneFeed(opts?: {
   const { data, error } = await q;
   if (error) throw error;
   const enriched = await enrichPosts(data ?? []);
-  return mergeSceneFeed(enriched, minCount, sort).slice(0, limit);
+  const ordered = sort === "ranked" ? rankSceneFeed(enriched) : enriched;
+  return ordered.slice(0, limit);
 }
 
 export async function fetchAudioPost(id: string): Promise<AudioPost | null> {
