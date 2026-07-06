@@ -94,7 +94,7 @@ export async function searchDiscoverTracks(query: string, genre: string): Promis
 
   const rows = data ?? [];
   if (rows.length === 0) {
-    return filterDemoTracks(trimmed, genre);
+    return [];
   }
 
   const userIds = Array.from(new Set(rows.map((row) => row.user_id)));
@@ -142,7 +142,7 @@ export async function searchDiscoverArtists(query: string, genre: string): Promi
 
   const rows = (data ?? []) as (DiscoverArtistHit & { cover_image_url?: string })[];
   if (rows.length === 0) {
-    return filterDemoArtists(demoProfiles, trimmed, genre);
+    return [];
   }
 
   return rows.map((row) => ({
