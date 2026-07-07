@@ -447,7 +447,10 @@ export async function likePost(postId: string, userId: string): Promise<void> {
   const { error: reactErr } = await db()
     .from("audio_reactions")
     .insert({ post_id: postId, user_id: userId });
-  if (reactErr && reactErr.code !== "23505") throw reactErr;
+  if (reactErr) {
+    if (reactErr.code === "23505") return;
+    throw reactErr;
+  }
 
   const { data: post } = await db().from("audio_posts").select("like_count").eq("id", postId).single();
   if (post) {
