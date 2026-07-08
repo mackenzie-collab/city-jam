@@ -120,7 +120,7 @@ export function useAuth() {
   const deleteAccount = useCallback(async () => {
     if (!user?.id) return null;
     const result = await deleteUserAccount(user.id);
-    await logoutUser();
+    await logoutUser().catch(() => undefined);
     setUser(null);
     return result;
   }, [user?.id]);
