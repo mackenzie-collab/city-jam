@@ -1,5 +1,6 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { buildIlikeOrFilter } from "@/lib/postgrest-filters";
 
 export function studioUnavailable() {
   return !isSupabaseConfigured() || !getSupabase();
@@ -431,7 +432,7 @@ export interface ListeningRoom {
 
 export async function fetchListeningRooms(query?: string): Promise<ListeningRoom[]> {
   let q = db().from("listening_rooms").select("*").order("created_at", { ascending: false });
-  if (query) q = q.or(`title.ilike.%${query}%,artist.ilike.%${query}%,album.ilike.%${query}%`);
+  if (query) q = q.or(buildIlikeOrFilter(["title", "artist", "album"], query));
   const { data, error } = await q;
   if (error) throw error;
   return data ?? [];

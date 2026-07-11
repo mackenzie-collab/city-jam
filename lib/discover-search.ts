@@ -1,5 +1,6 @@
 import { getSupabaseDataClient } from "@/lib/supabase/data-client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { buildIlikeOrFilter } from "@/lib/postgrest-filters";
 import { fetchActiveProfiles, type UserProfile } from "@/lib/profiles";
 import { DEMO_POSTS, type AudioPost } from "@/lib/scene";
 
@@ -20,10 +21,6 @@ function db() {
 
 function searchUnavailable() {
   return !isSupabaseConfigured() || !getSupabaseDataClient();
-}
-
-function escapeIlike(value: string): string {
-  return value.replace(/[%_\\]/g, "");
 }
 
 function matchesQuery(text: string, query: string): boolean {
@@ -77,11 +74,10 @@ export async function searchDiscoverTracks(query: string, genre: string): Promis
     return filterDemoTracks(trimmed, genre);
   }
 
-  const pattern = `%${escapeIlike(trimmed)}%`;
   let request = db()
     .from("audio_posts")
     .select("*")
-    .or(`title.ilike.${pattern},genre.ilike.${pattern}`)
+    .or(buildIlikeOrFilter(["title", "genre"], trimmed))
     .order("created_at", { ascending: false })
     .limit(24);
 
@@ -125,11 +121,10 @@ export async function searchDiscoverArtists(query: string, genre: string): Promi
     return filterDemoArtists(demoProfiles, trimmed, genre);
   }
 
-  const pattern = `%${escapeIlike(trimmed)}%`;
   let request = db()
     .from("user_profiles")
     .select("user_id, username, display_name, avatar_url, city, genre, cover_image_url")
-    .or(`username.ilike.${pattern},display_name.ilike.${pattern},city.ilike.${pattern}`)
+    .or(buildIlikeOrFilter(["username", "display_name", "city"], trimmed))
     .order("display_name", { ascending: true })
     .limit(24);
 
