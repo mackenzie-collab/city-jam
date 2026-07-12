@@ -355,16 +355,12 @@ export async function createCircle(
 }
 
 export async function joinCircle(userId: string, inviteCode: string): Promise<Circle> {
-  const { data: circle, error } = await db()
-    .from("circles")
-    .select("*")
-    .eq("invite_code", inviteCode.toUpperCase())
-    .single();
+  if (!userId) throw new Error("Authentication required");
+  const { data: circle, error } = await db().rpc("join_circle_by_invite", {
+    p_invite_code: inviteCode,
+  });
   if (error || !circle) throw new Error("Invalid invite code");
-  await db()
-    .from("circle_members")
-    .upsert({ circle_id: circle.id, user_id: userId });
-  return circle;
+  return circle as Circle;
 }
 
 export async function fetchCircleMemberCount(circleId: string): Promise<number> {
