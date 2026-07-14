@@ -386,9 +386,9 @@ export async function fetchProfile(userId: string): Promise<UserProfile | null> 
       .maybeSingle();
     if (error) throw error;
     if (data) return { ...data, cover_image_url: demoCoverForProfile(data) };
-    return demo;
+    return null;
   } catch {
-    return demo;
+    return null;
   }
 }
 
@@ -517,9 +517,9 @@ export async function fetchProfileByUsername(username: string): Promise<UserProf
       .maybeSingle();
     if (error) throw error;
     if (data) return { ...data, cover_image_url: demoCoverForProfile(data) };
-    return demo;
+    return null;
   } catch {
-    return demo;
+    return null;
   }
 }
 
