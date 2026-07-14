@@ -415,11 +415,11 @@ export async function fetchAudioPost(id: string): Promise<AudioPost | null> {
   try {
     const { data, error } = await db().from("audio_posts").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
-    if (!data) return demo;
+    if (!data) return null;
     const [enriched] = await enrichPosts([data]);
     return enriched;
   } catch {
-    return demo;
+    return null;
   }
 }
 
