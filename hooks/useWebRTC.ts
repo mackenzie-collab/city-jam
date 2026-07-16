@@ -66,7 +66,7 @@ export function useWebRTC(
     pcRef.current = pc;
 
     const channel = supabase.channel(`webrtc:${sessionId}`, {
-      config: { broadcast: { self: false } },
+      config: { broadcast: { self: false }, private: true },
     });
 
     const sendSignal = (payload: Omit<SignalPayload, "from">) => {
@@ -138,7 +138,14 @@ export function useWebRTC(
 
     const start = async () => {
       try {
-        await channel.subscribe();
+        await new Promise<void>((resolve, reject) => {
+          channel.subscribe((status, err) => {
+            if (status === "SUBSCRIBED") resolve();
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+              reject(err ?? new Error("Unable to join signaling channel"));
+            }
+          });
+        });
 
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true },
@@ -163,8 +170,12 @@ export function useWebRTC(
           }, 3000);
           setTimeout(() => clearInterval(retry), 30000);
         }
-      } catch {
-        setError("Microphone access denied — allow mic to connect");
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "NotAllowedError") {
+          setError("Microphone access denied — allow mic to connect");
+        } else {
+          setError(err instanceof Error ? err.message : "Unable to start audio session");
+        }
       }
     };
 
