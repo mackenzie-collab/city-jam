@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Headphones, MessageSquare, Clock, Users, Pause, Play } from "lucide-react";
 import FeatureShell from "@/components/FeatureShell";
@@ -51,6 +51,15 @@ export default function ListeningRoomDetail({ roomId }: { roomId: string }) {
   const [duration, setDuration] = useState(0);
 
   const isHost = !!user?.id && (room?.host_user_id === user.id || room?.creator_id === user.id);
+  const expectedHostIds = useMemo(
+    () =>
+      new Set(
+        [room?.host_user_id, room?.creator_id].filter(
+          (id): id is string => Boolean(id)
+        )
+      ),
+    [room?.host_user_id, room?.creator_id]
+  );
 
   const broadcast = useCallback(
     (payload: Omit<SyncPayload, "hostId" | "ts">) => {
@@ -117,15 +126,17 @@ export default function ListeningRoomDetail({ roomId }: { roomId: string }) {
 
   useEffect(() => {
     const supabase = getSupabase();
-    if (!supabase || !roomId) return;
+    if (!supabase || !roomId || !room) return;
 
     const channel = supabase.channel(`room-sync:${roomId}`, {
-      config: { broadcast: { self: false } },
+      config: { broadcast: { self: false }, private: true },
     });
 
     channel.on("broadcast", { event: "sync" }, ({ payload }) => {
       const data = payload as SyncPayload;
       if (isHost) return;
+      if (!expectedHostIds.has(data.hostId)) return;
+      if (!Number.isFinite(data.position) || data.position < 0) return;
       const audio = audioRef.current;
       if (!audio) return;
 
@@ -144,14 +155,18 @@ export default function ListeningRoomDetail({ roomId }: { roomId: string }) {
       }
     });
 
-    channel.subscribe();
+    channel.subscribe((status, err) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        setError(err?.message ?? "Unable to join room sync");
+      }
+    });
     channelRef.current = channel;
 
     return () => {
       supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [roomId, isHost]);
+  }, [roomId, room, isHost, expectedHostIds]);
 
   const handlePlayPause = () => {
     const audio = audioRef.current;
