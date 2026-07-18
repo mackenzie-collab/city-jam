@@ -36,8 +36,27 @@ alter table public.match_queue enable row level security;
 alter table public.map_presence enable row level security;
 alter table public.session_decisions enable row level security;
 
--- Open policies for MVP (tighten before production)
-create policy "match_queue_all" on public.match_queue for all using (true) with check (true);
+create policy "match_queue_select_own"
+  on public.match_queue
+  for select
+  to authenticated
+  using (auth.uid()::text = user_id);
+create policy "match_queue_insert_own"
+  on public.match_queue
+  for insert
+  to authenticated
+  with check (auth.uid()::text = user_id);
+create policy "match_queue_update_own"
+  on public.match_queue
+  for update
+  to authenticated
+  using (auth.uid()::text = user_id)
+  with check (auth.uid()::text = user_id);
+create policy "match_queue_delete_own"
+  on public.match_queue
+  for delete
+  to authenticated
+  using (auth.uid()::text = user_id);
 create policy "map_presence_all" on public.map_presence for all using (true) with check (true);
 create policy "session_decisions_all" on public.session_decisions for all using (true) with check (true);
 
